@@ -1,0 +1,191 @@
+[
+  {
+    "id": "arbeitsmedizin",
+    "title": "Arbeitsmedizin",
+    "description": "Wir unterstützen Unternehmen und Beschäftigte dabei, Gesundheit am Arbeitsplatz zu erhalten und arbeitsmedizinische Themen passend zum betrieblichen Alltag zu begleiten.",
+    "cards": [
+      {
+        "title": "Betriebsärztliche Betreuung",
+        "paragraphs": [
+          "Wir begleiten Unternehmen bei Fragen des betrieblichen Gesundheitsschutzes und unterstützen dabei, arbeitsmedizinische Anforderungen in der Praxis umzusetzen.",
+          "Art und Umfang der Betreuung richten sich nach den Gegebenheiten Ihres Betriebs und werden gemeinsam abgestimmt."
+        ]
+      },
+      {
+        "title": "Arbeitsmedizinische Vorsorge",
+        "paragraphs": [
+          "Arbeitsmedizinische Vorsorge unterstützt Beschäftigte dabei, mögliche gesundheitliche Auswirkungen ihrer Tätigkeit frühzeitig zu besprechen.",
+          "Wir beraten individuell und verständlich zu arbeitsbezogenen Belastungen und passenden nächsten Schritten."
+        ]
+      },
+      {
+        "title": "Gesundheit am Arbeitsplatz",
+        "paragraphs": [
+          "Gesunde Arbeitsbedingungen entstehen durch einen guten Blick auf Tätigkeiten, Arbeitsplätze und die Bedürfnisse der Beschäftigten.",
+          "Wir unterstützen Sie dabei, gesundheitliche Aspekte in Ihre betrieblichen Abläufe einzubeziehen."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "arbeitssicherheit",
+    "title": "Arbeitssicherheit",
+    "description": "Unsere Fachkräfte für Arbeitssicherheit unterstützen Betriebe dabei, Risiken zu erkennen und den Arbeits- und Gesundheitsschutz systematisch weiterzuentwickeln.",
+    "cards": [
+      {
+        "title": "Fachkraft für Arbeitssicherheit – externe Sicherheitsbetreuung für Ihr Unternehmen",
+        "paragraphs": [
+          "Wir begleiten Unternehmen als externe Fachkräfte bei der Organisation des Arbeits- und Gesundheitsschutzes. Gemeinsam betrachten wir die Anforderungen Ihres Betriebs und stimmen die Betreuung darauf ab.",
+          "So erhalten Sie eine fachkundige Unterstützung bei der Umsetzung der geltenden Anforderungen, unter anderem nach DGUV Vorschrift 2."
+        ]
+      },
+      {
+        "title": "Gesetzliche Aufgaben der Arbeitssicherheit",
+        "paragraphs": [
+          "Wir beraten zu sicherheitsrelevanten Fragen rund um Arbeitsplätze, Arbeitsmittel und betriebliche Abläufe.",
+          "Bei Planung, Ausführung und Instandhaltung helfen wir, mögliche Gefährdungen frühzeitig in den Blick zu nehmen."
+        ]
+      },
+      {
+        "title": "Gefährdungsbeurteilung",
+        "paragraphs": [
+          "Eine sorgfältige Gefährdungsbeurteilung hilft, Belastungen und Gefahren am Arbeitsplatz zu erkennen und geeignete Schutzmaßnahmen abzuleiten.",
+          "Wir unterstützen bei der Erstellung und Überprüfung der Beurteilungen und berücksichtigen dabei die Anforderungen Ihres Betriebs."
+        ]
+      },
+      {
+        "title": "Arbeits- und Gesundheitsschutz – Arbeitsplatzbegehungen",
+        "paragraphs": [
+          "Bei regelmäßigen Begehungen betrachten wir Arbeitsplätze und Arbeitsabläufe direkt vor Ort.",
+          "Unsere Fachkräfte besprechen Beobachtungen mit Ihnen und unterstützen bei der Dokumentation und Bewertung möglicher Verbesserungen."
+        ]
+      },
+      {
+        "title": "Beratung und Unterstützung",
+        "paragraphs": [
+          "Wir beraten Unternehmen zu Fragen der Arbeitssicherheit und des Gesundheitsschutzes – von der Planung bis zur Umsetzung betrieblicher Maßnahmen.",
+          "Dabei stimmen wir die Unterstützung auf Ihre betrieblichen Abläufe und konkreten Fragestellungen ab."
+        ]
+      },
+      {
+        "title": "Durchführung von orientierenden Messungen",
+        "paragraphs": [
+          "Orientierende Messungen können dabei helfen, mögliche Belastungen am Arbeitsplatz einzuschätzen.",
+          "Wir besprechen mit Ihnen, welche Messungen im jeweiligen Zusammenhang sinnvoll sind und wie sich die Ergebnisse einordnen lassen."
+        ]
+      },
+      {
+        "title": "Untersuchung und Auswertung von Arbeitsunfällen",
+        "paragraphs": [
+          "Die Betrachtung von Arbeitsunfällen kann Hinweise auf Ursachen und mögliche Präventionsmaßnahmen geben.",
+          "Wir unterstützen bei der strukturierten Auswertung und helfen, daraus passende Schritte für den betrieblichen Arbeitsschutz abzuleiten."
+        ]
+      },
+      {
+        "title": "Unterweisungen",
+        "paragraphs": [
+          "Wir unterstützen bei der Planung und Durchführung von Arbeitsschutzunterweisungen, die auf die Tätigkeiten und Arbeitsplätze in Ihrem Unternehmen abgestimmt sind.",
+          "Inhalte und Ablauf orientieren sich an den relevanten Gefährdungen und betrieblichen Anforderungen."
+        ]
+      },
+      {
+        "title": "Analyse und Prävention arbeitsbedingter Erkrankungen",
+        "paragraphs": [
+          "Arbeitsbedingte Belastungen frühzeitig zu erkennen, kann dazu beitragen, Erkrankungen vorzubeugen.",
+          "Wir beraten zu möglichen Zusammenhängen zwischen Arbeitsbedingungen und Gesundheit und unterstützen bei der Entwicklung geeigneter Präventionsansätze."
+        ]
+      },
+      {
+        "title": "Arbeitsschutzausschuss",
+        "paragraphs": [
+          "Wir unterstützen Sie bei der Vorbereitung und Durchführung von Sitzungen des Arbeitsschutzausschusses.",
+          "Gemeinsam können betriebliche Themen strukturiert besprochen und nächste Schritte für Sicherheit und Gesundheit bei der Arbeit abgestimmt werden."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "reisemedizin",
+    "title": "Reisemedizin",
+    "description": "Eine gute Vorbereitung kann helfen, gesundheitliche Fragen vor einer Reise rechtzeitig zu klären. Die Beratung richtet sich nach Reiseziel, Reiseart und persönlicher Situation.",
+    "cards": [
+      {
+        "title": "Reisemedizinische Beratung",
+        "paragraphs": [
+          "Wir besprechen gesundheitliche Aspekte Ihrer geplanten Reise und gehen auf Fragen zu Reiseziel, Aufenthaltsdauer und Reiseart ein.",
+          "So können Sie sich frühzeitig informieren und offene Punkte mit ärztlicher Unterstützung klären."
+        ]
+      },
+      {
+        "title": "Impfstatus und Vorsorge",
+        "paragraphs": [
+          "Vor einer Reise kann es sinnvoll sein, den persönlichen Impfstatus und mögliche Vorsorgemaßnahmen zu besprechen.",
+          "Welche Empfehlungen passen, hängt unter anderem von Reiseziel und individueller gesundheitlicher Situation ab."
+        ]
+      },
+      {
+        "title": "Gesund unterwegs",
+        "paragraphs": [
+          "Wir geben Orientierung zu gesundheitlichen Fragen, die unterwegs auftreten können, und besprechen sinnvolle Vorbereitungen.",
+          "Die Beratung wird individuell auf Ihre Reisepläne und Bedürfnisse abgestimmt."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "beratung",
+    "title": "Beratung",
+    "description": "Ob konkrete Einzelfrage oder Weiterentwicklung betrieblicher Abläufe: Wir hören zu, ordnen die Situation ein und besprechen mit Ihnen mögliche nächste Schritte.",
+    "cards": [
+      {
+        "title": "Beratung für Unternehmen",
+        "paragraphs": [
+          "Wir unterstützen Unternehmen dabei, Fragen zu Arbeitsmedizin und Gesundheitsschutz einzuordnen.",
+          "Gemeinsam klären wir den Bedarf und besprechen, welche Unterstützung zu Ihrem Betrieb passt."
+        ]
+      },
+      {
+        "title": "Individuelle Fragestellungen",
+        "paragraphs": [
+          "Nicht jedes Anliegen lässt sich mit einer Standardlösung beantworten. Deshalb nehmen wir uns Zeit, Ihre Ausgangslage und Ziele zu verstehen.",
+          "Auf dieser Grundlage besprechen wir mögliche Optionen und sinnvolle nächste Schritte."
+        ]
+      },
+      {
+        "title": "Begleitung bei der Umsetzung",
+        "paragraphs": [
+          "Gute Empfehlungen sollen im betrieblichen Alltag umsetzbar sein.",
+          "Wir begleiten Sie dabei, vereinbarte Maßnahmen einzuordnen und an die Abläufe und Rahmenbedingungen Ihres Unternehmens anzupassen."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "verkehrsmedizin",
+    "title": "Verkehrsmedizin",
+    "description": "Wir bieten verkehrsmedizinische Untersuchungen und Beratung für Menschen, deren Anliegen mit Fahrerlaubnis, Fahreignung oder beruflicher Tätigkeit im Straßenverkehr verbunden ist.",
+    "cards": [
+      {
+        "title": "Führerscheinuntersuchungen",
+        "paragraphs": [
+          "Wir führen Untersuchungen und Begutachtungen im Zusammenhang mit der Fahrerlaubnis durch.",
+          "Welche Untersuchung erforderlich ist, richtet sich nach dem konkreten Anliegen und den geltenden Vorgaben."
+        ]
+      },
+      {
+        "title": "Tauglichkeitsuntersuchungen",
+        "paragraphs": [
+          "Für bestimmte Tätigkeiten im Straßenverkehr können ärztliche Tauglichkeitsuntersuchungen erforderlich sein.",
+          "Wir besprechen den Untersuchungsumfang anhand Ihrer Fragestellung und erläutern den Ablauf."
+        ]
+      },
+      {
+        "title": "Berufskraftfahrerinnen und Berufskraftfahrer",
+        "paragraphs": [
+          "Wir unterstützen Berufskraftfahrerinnen und Berufskraftfahrer bei verkehrsmedizinischen Anliegen und erforderlichen Untersuchungen.",
+          "Wenn Sie unsicher sind, welche Unterlagen oder Untersuchung benötigt werden, klären wir das gerne vorab."
+        ]
+      }
+    ]
+  }
+]
