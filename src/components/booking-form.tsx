@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Stethoscope } from "lucide-react";
-import { format, getDay, parseISO, startOfDay } from "date-fns";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock, Stethoscope } from "lucide-react";
+import { format, parseISO, startOfDay } from "date-fns";
 import { de } from "date-fns/locale";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,33 +11,38 @@ import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
 import {
+  languages,
   examinations,
   locations,
   slotTimes,
-  weekdays,
 } from "@/lib/booking-data";
-
-type Mode = "einzel" | "sammel";
-type Payer = "selbst" | "arbeitgeber";
+import {
+  bookingDetailsSchema,
+  bookingSelectionSchema,
+  createBookingDaySchema,
+  createBookingScheduleSchema,
+  isSlotTaken,
+  type BookingContactFields,
+  type BookingMode,
+  type BookingPayer,
+} from "@/lib/schemas/booking-form";
 
 const MIN_PARTICIPANTS = 2;
 const MAX_PARTICIPANTS = 50;
 const STEPS = ["Untersuchung", "Wunschtermin", "Ihre Angaben"] as const;
-const languages = ["Deutsch", "English", "Türkçe", "Русский", "العربية"];
-
-// Platzhalter-Verfügbarkeit, bis eine echte Terminverwaltung angebunden ist.
-function isSlotTaken(date: Date, slot: string) {
-  const seed = date.getDate() + Number(slot.slice(0, 2)) + Number(slot.slice(3));
-  return seed % 4 === 0;
-}
 
 const selectClass =
   "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
-export function BookingForm({ initialMode = "einzel" }: { initialMode?: Mode }) {
+export function BookingForm({
+  initialMode = "einzel",
+}: {
+  initialMode?: BookingMode;
+}) {
   const [step, setStep] = useState(0);
   const [done, setDone] = useState(false);
-  const [mode, setMode] = useState<Mode>(initialMode);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [mode, setMode] = useState<BookingMode>(initialMode);
   const [examId, setExamId] = useState(examinations[0].id);
   const [locationId, setLocationId] = useState(
     initialMode === "sammel" ? "betrieb" : "praxis",
@@ -45,8 +50,8 @@ export function BookingForm({ initialMode = "einzel" }: { initialMode?: Mode }) 
   const [dateValue, setDateValue] = useState("");
   const [slot, setSlot] = useState<string>();
   const [today, setToday] = useState<Date>();
-  const [payer, setPayer] = useState<Payer>("selbst");
-  const [form, setForm] = useState({
+  const [payer, setPayer] = useState<BookingPayer>("selbst");
+  const [form, setForm] = useState<BookingContactFields>({
     firstName: "",
     lastName: "",
     birth: "",
@@ -66,25 +71,11 @@ export function BookingForm({ initialMode = "einzel" }: { initialMode?: Mode }) 
 
   const exam = examinations.find((e) => e.id === examId) ?? examinations[0];
   const location = locations[locationId];
-  const date = dateValue ? parseISO(dateValue) : undefined;
-  const dateValid =
-    !!date &&
-    !Number.isNaN(date.getTime()) &&
-    (!today || date >= today) &&
-    weekdays.includes(getDay(date));
+  const scheduleSchema = createBookingScheduleSchema(today);
+  const dateValid = createBookingDaySchema(today).safeParse(dateValue).success;
+  const date = dateValid ? parseISO(dateValue) : undefined;
   const dateLabel =
-    date && dateValid ? format(date, "dd.MM.yyyy", { locale: de }) : "";
-  const dateError = dateValue && !dateValid;
-
-  const detailsValid =
-    form.firstName.trim() &&
-    form.lastName.trim() &&
-    form.birth &&
-    /\S+@\S+\.\S+/.test(form.email) &&
-    form.phone.trim() &&
-    (mode === "einzel" ||
-      form.company.trim() &&
-      form.contactPerson.trim());
+    date ? format(date, "dd.MM.yyyy", { locale: de }) : "";
 
   const summary = `${mode === "einzel" ? "Einzeltermin" : `Sammelbuchung (${participants} Personen)`} · ${exam.label} · ${location.label} · ${dateLabel} um ${slot ?? ""}`;
   const footer = `ab ${exam.price} € · ca. ${exam.minutes} Min.`;
@@ -92,9 +83,81 @@ export function BookingForm({ initialMode = "einzel" }: { initialMode?: Mode }) 
   const availableLocations =
     mode === "einzel" ? ["praxis"] : ["betrieb", "praxis"];
 
-  function changeMode(next: Mode) {
+  function clearError(key: string) {
+    setErrors((current) => {
+      const relatedKeys = Object.keys(current).filter(
+        (errorKey) =>
+          errorKey === key ||
+          errorKey.startsWith(`${key}.`) ||
+          key.startsWith(`${errorKey}.`),
+      );
+      if (relatedKeys.length === 0) return current;
+      const next = { ...current };
+      for (const errorKey of relatedKeys) delete next[errorKey];
+      return next;
+    });
+  }
+
+  function validationAttributes(key: string) {
+    return {
+      "aria-invalid": Boolean(errors[key]),
+      "aria-describedby": errors[key] ? `error-${key}` : undefined,
+    };
+  }
+
+  function fieldError(key: string) {
+    if (!errors[key]) return null;
+    return (
+      <p
+        id={`error-${key}`}
+        role="alert"
+        className="text-sm text-destructive"
+      >
+        {errors[key]}
+      </p>
+    );
+  }
+
+  function validateStep() {
+    const result =
+      step === 0
+        ? bookingSelectionSchema.safeParse({
+            mode,
+            examId,
+            locationId,
+            participants,
+          })
+        : step === 1
+          ? scheduleSchema.safeParse({ dateValue, slot: slot ?? "" })
+          : bookingDetailsSchema.safeParse({ ...form, mode, payer });
+
+    if (!result.success) {
+      const nextErrors: Record<string, string> = {};
+      for (const issue of result.error.issues) {
+        const key = issue.path.join(".");
+        if (nextErrors[key] === undefined) nextErrors[key] = issue.message;
+      }
+      setErrors(nextErrors);
+      return false;
+    }
+
+    setErrors({});
+    return true;
+  }
+
+  function continueToNextStep() {
+    if (!validateStep()) return;
+    if (step === STEPS.length - 1) {
+      setDone(true);
+      return;
+    }
+    setStep((current) => current + 1);
+  }
+
+  function changeMode(next: BookingMode) {
     setMode(next);
     setLocationId(next === "einzel" ? "praxis" : "betrieb");
+    setErrors({});
   }
 
   function clampParticipants(value: number) {
@@ -102,8 +165,9 @@ export function BookingForm({ initialMode = "einzel" }: { initialMode?: Mode }) 
     return Math.min(MAX_PARTICIPANTS, Math.max(MIN_PARTICIPANTS, Math.round(value)));
   }
 
-  function setField(key: keyof typeof form, value: string) {
+  function setField(key: keyof BookingContactFields, value: string) {
     setForm((p) => ({ ...p, [key]: value }));
+    clearError(key);
   }
 
   if (done) {
@@ -229,7 +293,11 @@ export function BookingForm({ initialMode = "einzel" }: { initialMode?: Mode }) 
                 <select
                   id="exam"
                   value={examId}
-                  onChange={(e) => setExamId(e.target.value)}
+                  {...validationAttributes("examId")}
+                  onChange={(e) => {
+                    setExamId(e.target.value);
+                    clearError("examId");
+                  }}
                   className={selectClass}
                 >
                   {examinations.map((e) => (
@@ -238,6 +306,7 @@ export function BookingForm({ initialMode = "einzel" }: { initialMode?: Mode }) 
                     </option>
                   ))}
                 </select>
+                {fieldError("examId")}
               </div>
               <fieldset className="grid gap-2">
                 <legend className="mb-1 text-sm font-medium">
@@ -253,7 +322,10 @@ export function BookingForm({ initialMode = "einzel" }: { initialMode?: Mode }) 
                         type="button"
                         role="radio"
                         aria-checked={on}
-                        onClick={() => setLocationId(id)}
+                        onClick={() => {
+                          setLocationId(id);
+                          clearError("locationId");
+                        }}
                         className={cn(
                           "rounded-xl border-2 p-4 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                           on ? "border-primary bg-secondary" : "hover:bg-muted",
@@ -270,6 +342,7 @@ export function BookingForm({ initialMode = "einzel" }: { initialMode?: Mode }) 
                     );
                   })}
                 </div>
+                {fieldError("locationId")}
               </fieldset>
               {mode === "sammel" && (
                 <div className="grid gap-2">
@@ -281,9 +354,14 @@ export function BookingForm({ initialMode = "einzel" }: { initialMode?: Mode }) 
                       max={MAX_PARTICIPANTS}
                       step={1}
                       value={[participants]}
-                      onValueChange={(v) =>
-                        setParticipants(clampParticipants(Array.isArray(v) ? v[0] : v))
+                      aria-invalid={Boolean(errors.participants)}
+                      aria-describedby={
+                        errors.participants ? "error-participants" : undefined
                       }
+                      onValueChange={(v) => {
+                        setParticipants(clampParticipants(Array.isArray(v) ? v[0] : v))
+                        clearError("participants");
+                      }}
                       className="flex-1"
                     />
                     <Input
@@ -293,12 +371,15 @@ export function BookingForm({ initialMode = "einzel" }: { initialMode?: Mode }) 
                       min={MIN_PARTICIPANTS}
                       max={MAX_PARTICIPANTS}
                       value={participants}
-                      onChange={(e) =>
+                      {...validationAttributes("participants")}
+                      onChange={(e) => {
                         setParticipants(clampParticipants(e.target.valueAsNumber))
-                      }
+                        clearError("participants");
+                      }}
                       className="w-24 text-right tabular-nums"
                     />
                   </div>
+                  {fieldError("participants")}
                 </div>
               )}
             </div>
@@ -315,21 +396,27 @@ export function BookingForm({ initialMode = "einzel" }: { initialMode?: Mode }) 
                   type="date"
                   value={dateValue}
                   min={today ? format(today, "yyyy-MM-dd") : undefined}
+                  {...validationAttributes("dateValue")}
                   onChange={(e) => {
                     setDateValue(e.target.value);
                     setSlot(undefined);
+                    clearError("dateValue");
+                    clearError("slot");
                   }}
                 />
                 <p
                   className={cn(
                     "text-xs",
-                    dateError ? "text-destructive" : "text-muted-foreground",
+                    dateValue && !dateValid
+                      ? "text-destructive"
+                      : "text-muted-foreground",
                   )}
                 >
-                  {dateError
+                  {dateValue && !dateValid
                     ? "Bitte einen zukünftigen Werktag (Mo–Fr) wählen."
                     : "Datum eingeben oder im Kalender auswählen."}
                 </p>
+                {fieldError("dateValue")}
               </div>
               <div className="grid content-start gap-2">
                 <span className="text-sm font-medium">Uhrzeit auswählen</span>
@@ -337,6 +424,10 @@ export function BookingForm({ initialMode = "einzel" }: { initialMode?: Mode }) 
                   <div
                     role="radiogroup"
                     aria-label="Verfügbare Uhrzeiten"
+                    aria-invalid={Boolean(errors.slot)}
+                    aria-describedby={
+                      errors.slot ? "error-slot" : undefined
+                    }
                     className="grid grid-cols-2 gap-2"
                   >
                     {slotTimes.map((time) => {
@@ -349,15 +440,20 @@ export function BookingForm({ initialMode = "einzel" }: { initialMode?: Mode }) 
                           aria-checked={slot === time}
                           disabled={taken}
                           variant="outline"
-                          onClick={() => setSlot(time)}
+                          onClick={() => {
+                            setSlot(time);
+                            clearError("slot");
+                          }}
                           className={cn(
                             "tabular-nums",
-                            slot === time && "border-primary bg-secondary",
+                            slot === time &&
+                              "border-primary bg-primary/15 text-primary ring-1 ring-primary hover:bg-primary/20 hover:text-primary",
                             taken && "line-through",
                           )}
                         >
                           <Clock aria-hidden />
                           {time}
+                          {slot === time && <Check aria-hidden />}
                         </Button>
                       );
                     })}
@@ -367,6 +463,7 @@ export function BookingForm({ initialMode = "einzel" }: { initialMode?: Mode }) 
                     Bitte zuerst einen Wunschtag wählen.
                   </p>
                 )}
+                {fieldError("slot")}
               </div>
             </div>
           )}
@@ -375,70 +472,110 @@ export function BookingForm({ initialMode = "einzel" }: { initialMode?: Mode }) 
             <div className="grid gap-5">
               <p className="text-sm text-muted-foreground">{summary}</p>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Input
-                  aria-label="Vorname"
-                  placeholder="Vorname"
-                  autoComplete="given-name"
-                  value={form.firstName}
-                  onChange={(e) => setField("firstName", e.target.value)}
-                />
-                <Input
-                  aria-label="Nachname"
-                  placeholder="Nachname"
-                  autoComplete="family-name"
-                  value={form.lastName}
-                  onChange={(e) => setField("lastName", e.target.value)}
-                />
-                <Input
-                  aria-label="Geburtsdatum"
-                  title="Geburtsdatum"
-                  type="date"
-                  autoComplete="bday"
-                  value={form.birth}
-                  onChange={(e) => setField("birth", e.target.value)}
-                />
-                <Input
-                  aria-label="E-Mail-Adresse"
-                  placeholder="E-Mail-Adresse"
-                  type="email"
-                  autoComplete="email"
-                  value={form.email}
-                  onChange={(e) => setField("email", e.target.value)}
-                />
-                <Input
-                  aria-label="Telefonnummer"
-                  placeholder="Telefonnummer"
-                  type="tel"
-                  autoComplete="tel"
-                  value={form.phone}
-                  onChange={(e) => setField("phone", e.target.value)}
-                />
-                <select
-                  aria-label="Sprache"
-                  value={form.language}
-                  onChange={(e) => setField("language", e.target.value)}
-                  className={selectClass}
-                >
-                  {languages.map((l) => (
-                    <option key={l}>{l}</option>
-                  ))}
-                </select>
+                <div className="grid gap-1.5">
+                  <Input
+                    aria-label="Vorname"
+                    placeholder="Vorname"
+                    autoComplete="given-name"
+                    required
+                    value={form.firstName}
+                    {...validationAttributes("firstName")}
+                    onChange={(e) => setField("firstName", e.target.value)}
+                  />
+                  {fieldError("firstName")}
+                </div>
+                <div className="grid gap-1.5">
+                  <Input
+                    aria-label="Nachname"
+                    placeholder="Nachname"
+                    autoComplete="family-name"
+                    required
+                    value={form.lastName}
+                    {...validationAttributes("lastName")}
+                    onChange={(e) => setField("lastName", e.target.value)}
+                  />
+                  {fieldError("lastName")}
+                </div>
+                <div className="grid gap-1.5">
+                  <Input
+                    aria-label="Geburtsdatum"
+                    title="Geburtsdatum"
+                    type="date"
+                    autoComplete="bday"
+                    required
+                    value={form.birth}
+                    {...validationAttributes("birth")}
+                    onChange={(e) => setField("birth", e.target.value)}
+                  />
+                  {fieldError("birth")}
+                </div>
+                <div className="grid gap-1.5">
+                  <Input
+                    aria-label="E-Mail-Adresse"
+                    placeholder="E-Mail-Adresse"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={form.email}
+                    {...validationAttributes("email")}
+                    onChange={(e) => setField("email", e.target.value)}
+                  />
+                  {fieldError("email")}
+                </div>
+                <div className="grid gap-1.5">
+                  <Input
+                    aria-label="Telefonnummer"
+                    placeholder="Telefonnummer"
+                    type="tel"
+                    autoComplete="tel"
+                    required
+                    value={form.phone}
+                    {...validationAttributes("phone")}
+                    onChange={(e) => setField("phone", e.target.value)}
+                  />
+                  {fieldError("phone")}
+                </div>
+                <div className="grid gap-1.5">
+                  <select
+                    aria-label="Sprache"
+                    value={form.language}
+                    {...validationAttributes("language")}
+                    onChange={(e) => setField("language", e.target.value)}
+                    className={selectClass}
+                  >
+                    {languages.map((l) => (
+                      <option key={l}>{l}</option>
+                    ))}
+                  </select>
+                  {fieldError("language")}
+                </div>
                 {mode === "sammel" && (
                   <>
-                    <Input
-                      aria-label="Unternehmen"
-                      placeholder="Unternehmen"
-                      autoComplete="organization"
-                      value={form.company}
-                      onChange={(e) => setField("company", e.target.value)}
-                    />
-                    <Input
-                      aria-label="Ansprechpartner"
-                      placeholder="Ansprechpartner"
-                      required
-                      value={form.contactPerson}
-                      onChange={(e) => setField("contactPerson", e.target.value)}
-                    />
+                    <div className="grid gap-1.5">
+                      <Input
+                        aria-label="Unternehmen"
+                        placeholder="Unternehmen"
+                        autoComplete="organization"
+                        required
+                        value={form.company}
+                        {...validationAttributes("company")}
+                        onChange={(e) => setField("company", e.target.value)}
+                      />
+                      {fieldError("company")}
+                    </div>
+                    <div className="grid gap-1.5">
+                      <Input
+                        aria-label="Ansprechpartner"
+                        placeholder="Ansprechpartner"
+                        required
+                        value={form.contactPerson}
+                        {...validationAttributes("contactPerson")}
+                        onChange={(e) =>
+                          setField("contactPerson", e.target.value)
+                        }
+                      />
+                      {fieldError("contactPerson")}
+                    </div>
                   </>
                 )}
               </div>
@@ -459,7 +596,10 @@ export function BookingForm({ initialMode = "einzel" }: { initialMode?: Mode }) 
                       type="button"
                       role="radio"
                       aria-checked={payer === id}
-                      onClick={() => setPayer(id)}
+                      onClick={() => {
+                        setPayer(id);
+                        clearError("payer");
+                      }}
                       className={cn(
                         "flex items-center gap-2 rounded-lg border px-4 py-2.5 text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                         payer === id
@@ -479,6 +619,7 @@ export function BookingForm({ initialMode = "einzel" }: { initialMode?: Mode }) 
                     </button>
                   ))}
                 </div>
+                {fieldError("payer")}
               </fieldset>
 
               <p className="rounded-lg bg-muted p-4 text-xs text-secondary-foreground">
@@ -496,27 +637,30 @@ export function BookingForm({ initialMode = "einzel" }: { initialMode?: Mode }) 
         <div className="mt-6 border-t pt-6">
           <div className="flex items-center justify-between">
             {step > 0 ? (
-              <Button variant="ghost" onClick={() => setStep(step - 1)}>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setErrors({});
+                  setStep(step - 1);
+                }}
+              >
                 Zurück
               </Button>
             ) : (
               <span />
             )}
             {step === 0 && (
-              <Button onClick={() => setStep(1)}>
+              <Button onClick={continueToNextStep}>
                 Weiter <ArrowRight aria-hidden />
               </Button>
             )}
             {step === 1 && (
-              <Button
-                disabled={!dateValid || !slot}
-                onClick={() => setStep(2)}
-              >
+              <Button onClick={continueToNextStep}>
                 Weiter <ArrowRight aria-hidden />
               </Button>
             )}
             {step === 2 && (
-              <Button disabled={!detailsValid} onClick={() => setDone(true)}>
+              <Button onClick={continueToNextStep}>
                 Terminanfrage senden <ArrowRight aria-hidden />
               </Button>
             )}

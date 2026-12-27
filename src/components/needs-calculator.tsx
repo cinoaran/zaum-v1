@@ -9,6 +9,12 @@ import {Label} from "@/components/ui/label";
 import {Slider} from "@/components/ui/slider";
 import {cn} from "@/lib/utils";
 import {
+  needsCalculatorActivitySchema,
+  needsCalculatorContactSchema,
+  needsCalculatorEmployeeSchema,
+  type NeedsCalculatorContact,
+} from "@/lib/needs-calculator-schema";
+import {
   activities,
   branches,
   groupHours,
@@ -29,18 +35,7 @@ function clampCount(value: number) {
   return Math.min(MAX_PER_CLASS, Math.max(0, Math.round(value)));
 }
 
-type Contact = {
-  company: string;
-  address: string;
-  person: string;
-  email: string;
-  phone: string;
-  bg: string;
-  wz: string;
-  start: string;
-};
-
-const emptyContact: Contact = {
+const emptyContact: NeedsCalculatorContact = {
   company: "",
   address: "",
   person: "",
@@ -52,7 +47,7 @@ const emptyContact: Contact = {
 };
 
 const contactFields: {
-  key: keyof Contact;
+  key: keyof NeedsCalculatorContact;
   label: string;
   type?: string;
   required?: boolean;
@@ -70,6 +65,7 @@ const contactFields: {
 export function NeedsCalculator() {
   const [step, setStep] = useState(0);
   const [done, setDone] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [branchId, setBranchId] = useState(branches[0].id);
   const [counts, setCounts] = useState<Record<string, number>>({
     full: 0,
@@ -79,7 +75,7 @@ export function NeedsCalculator() {
   const [model, setModel] = useState<"regel" | "unternehmer">("regel");
   const [selected, setSelected] = useState<string[]>([]);
   const [ownRoom, setOwnRoom] = useState<boolean | null>(null);
-  const [contact, setContact] = useState<Contact>(emptyContact);
+  const [contact, setContact] = useState<NeedsCalculatorContact>(emptyContact);
 
   const branch = branches.find((b) => b.id === branchId) ?? branches[0];
   const perPerson = groupHours[branch.group];
@@ -98,9 +94,51 @@ export function NeedsCalculator() {
     [selected],
   );
 
-  const contactValid = contactFields
-    .filter((f) => f.required)
-    .every((f) => contact[f.key].trim() !== "");
+  function clearError(key: string) {
+    setErrors((current) => {
+      const relatedKeys = Object.keys(current).filter(
+        (errorKey) =>
+          errorKey === key ||
+          errorKey.startsWith(`${key}.`) ||
+          key.startsWith(`${errorKey}.`),
+      );
+      if (relatedKeys.length === 0) return current;
+      const next = {...current};
+      for (const errorKey of relatedKeys) delete next[errorKey];
+      return next;
+    });
+  }
+
+  function validateStep() {
+    const result =
+      step === 0
+        ? needsCalculatorEmployeeSchema.safeParse({branchId, counts, model})
+        : step === 1
+          ? needsCalculatorActivitySchema.safeParse({selected, ownRoom})
+          : needsCalculatorContactSchema.safeParse(contact);
+
+    if (!result.success) {
+      const nextErrors: Record<string, string> = {};
+      for (const issue of result.error.issues) {
+        const key = issue.path.join(".");
+        if (nextErrors[key] === undefined) nextErrors[key] = issue.message;
+      }
+      setErrors(nextErrors);
+      return false;
+    }
+
+    setErrors({});
+    return true;
+  }
+
+  function continueToNextStep() {
+    if (!validateStep()) return;
+    if (step === STEPS.length - 1) {
+      setDone(true);
+      return;
+    }
+    setStep((current) => current + 1);
+  }
 
   function toggleActivity(id: string) {
     setSelected((prev) =>
@@ -175,7 +213,7 @@ export function NeedsCalculator() {
             Angaben ändern
           </Button>
           <Link href="/bookings" className={buttonVariants()}>
-            Termin vereinbaren
+            Diese Angaben bestätigen
             <ArrowRight aria-hidden />
           </Link>
         </div>
@@ -229,7 +267,14 @@ export function NeedsCalculator() {
                 <select
                   id="branch"
                   value={branchId}
-                  onChange={(e) => setBranchId(e.target.value)}
+                  aria-invalid={Boolean(errors.branchId)}
+                  aria-describedby={
+                    errors.branchId ? "error-branchId" : undefined
+                  }
+                  onChange={(e) => {
+                    setBranchId(e.target.value);
+                    clearError("branchId");
+                  }}
                   className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   {branches.map((b) => (
@@ -238,6 +283,15 @@ export function NeedsCalculator() {
                     </option>
                   ))}
                 </select>
+                {errors.branchId && (
+                  <p
+                    id="error-branchId"
+                    role="alert"
+                    className="text-sm text-destructive"
+                  >
+                    {errors.branchId}
+                  </p>
+                )}
                 <p className="text-xs text-muted-foreground">
                   Schnelle Orientierung; die endgültige Einstufung erfolgt
                   anhand Ihrer tatsächlichen Tätigkeiten.
@@ -259,51 +313,82 @@ export function NeedsCalculator() {
                 </div>
               </div>
 
-              <fieldset className="grid gap-3">
+              <fieldset
+                className="grid gap-3"
+                aria-invalid={Boolean(errors.counts)}
+                aria-describedby={errors.counts ? "error-counts" : undefined}
+              >
                 <legend className="mb-1 text-sm font-medium">
                   Beschäftigte nach Wochenarbeitszeit
                 </legend>
-                {workTimeClasses.map((c) => (
-                  <div
-                    key={c.id}
-                    className="grid gap-3 rounded-xl border p-4 sm:grid-cols-[11rem_1fr_5rem] sm:items-center"
-                  >
-                    <Label htmlFor={`count-${c.id}`} className="text-sm">
-                      {c.label}{" "}
-                      <span className="text-xs text-muted-foreground">
+                {workTimeClasses.map((c) => {
+                  const countError = errors[`counts.${c.id}`];
+                  return (
+                    <div
+                      key={c.id}
+                      className="grid gap-3 rounded-xl border p-4 sm:grid-cols-[11rem_1fr_5rem] sm:items-center"
+                    >
+                      <Label htmlFor={`count-${c.id}`} className="text-sm">
+                        {c.label}{" "}
+                        {/* <span className="text-xs text-muted-foreground">
                         (Faktor {c.factor})
-                      </span>
-                    </Label>
-                    <Slider
-                      aria-label={`Beschäftigte ${c.label}`}
-                      min={0}
-                      max={SLIDER_MAX}
-                      step={1}
-                      value={[Math.min(counts[c.id], SLIDER_MAX)]}
-                      onValueChange={(v) =>
-                        setCounts((p) => ({
-                          ...p,
-                          [c.id]: clampCount(Array.isArray(v) ? v[0] : v),
-                        }))
-                      }
-                    />
-                    <Input
-                      id={`count-${c.id}`}
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      max={MAX_PER_CLASS}
-                      value={counts[c.id]}
-                      onChange={(e) =>
-                        setCounts((p) => ({
-                          ...p,
-                          [c.id]: clampCount(e.target.valueAsNumber),
-                        }))
-                      }
-                      className="text-right tabular-nums"
-                    />
-                  </div>
-                ))}
+                      </span> */}
+                      </Label>
+                      <Slider
+                        aria-label={`Beschäftigte ${c.label}`}
+                        min={0}
+                        max={SLIDER_MAX}
+                        step={1}
+                        value={[Math.min(counts[c.id], SLIDER_MAX)]}
+                        onValueChange={(v) => {
+                          setCounts((p) => ({
+                            ...p,
+                            [c.id]: clampCount(Array.isArray(v) ? v[0] : v),
+                          }));
+                          clearError(`counts.${c.id}`);
+                        }}
+                      />
+                      <Input
+                        id={`count-${c.id}`}
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={MAX_PER_CLASS}
+                        value={counts[c.id]}
+                        aria-invalid={Boolean(countError)}
+                        aria-describedby={
+                          countError ? `error-count-${c.id}` : undefined
+                        }
+                        onChange={(e) => {
+                          setCounts((p) => ({
+                            ...p,
+                            [c.id]: clampCount(e.target.valueAsNumber),
+                          }));
+                          clearError(`counts.${c.id}`);
+                        }}
+                        className="text-right tabular-nums"
+                      />
+                      {countError && (
+                        <p
+                          id={`error-count-${c.id}`}
+                          role="alert"
+                          className="text-sm text-destructive sm:col-span-3"
+                        >
+                          {countError}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+                {errors.counts && (
+                  <p
+                    id="error-counts"
+                    role="alert"
+                    className="text-sm text-destructive"
+                  >
+                    {errors.counts}
+                  </p>
+                )}
               </fieldset>
 
               <fieldset className="grid gap-3">
@@ -322,7 +407,10 @@ export function NeedsCalculator() {
                       type="button"
                       role="radio"
                       aria-checked={model === id}
-                      onClick={() => setModel(id)}
+                      onClick={() => {
+                        setModel(id);
+                        clearError("model");
+                      }}
                       className={cn(
                         "flex items-center gap-2 rounded-lg border px-4 py-2.5 text-left text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                         model === id
@@ -342,6 +430,11 @@ export function NeedsCalculator() {
                     </button>
                   ))}
                 </div>
+                {errors.model && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {errors.model}
+                  </p>
+                )}
               </fieldset>
             </>
           )}
@@ -369,7 +462,10 @@ export function NeedsCalculator() {
                         <input
                           type="checkbox"
                           checked={on}
-                          onChange={() => toggleActivity(a.id)}
+                          onChange={() => {
+                            toggleActivity(a.id);
+                            clearError("selected");
+                          }}
                           className="size-4 accent-primary"
                         />
                         {a.label}
@@ -377,6 +473,11 @@ export function NeedsCalculator() {
                     );
                   })}
                 </div>
+                {errors.selected && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {errors.selected}
+                  </p>
+                )}
               </fieldset>
 
               <div className="grid gap-2">
@@ -421,7 +522,10 @@ export function NeedsCalculator() {
                       type="button"
                       role="radio"
                       aria-checked={ownRoom === val}
-                      onClick={() => setOwnRoom(val)}
+                      onClick={() => {
+                        setOwnRoom(val);
+                        clearError("ownRoom");
+                      }}
                       className={cn(
                         "min-w-20 rounded-lg border px-4 py-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                         ownRoom === val
@@ -447,10 +551,24 @@ export function NeedsCalculator() {
                     type={f.type ?? "text"}
                     required={f.required}
                     value={contact[f.key]}
-                    onChange={(e) =>
-                      setContact((p) => ({...p, [f.key]: e.target.value}))
+                    aria-invalid={Boolean(errors[f.key])}
+                    aria-describedby={
+                      errors[f.key] ? `error-${f.key}` : undefined
                     }
+                    onChange={(e) => {
+                      setContact((p) => ({...p, [f.key]: e.target.value}));
+                      clearError(f.key);
+                    }}
                   />
+                  {errors[f.key] && (
+                    <p
+                      id={`error-${f.key}`}
+                      role="alert"
+                      className="text-sm text-destructive"
+                    >
+                      {errors[f.key]}
+                    </p>
+                  )}
                 </div>
               ))}
             </div>
@@ -458,19 +576,25 @@ export function NeedsCalculator() {
 
           <div className="flex items-center justify-between border-t pt-6">
             {step > 0 ? (
-              <Button variant="ghost" onClick={() => setStep(step - 1)}>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setErrors({});
+                  setStep(step - 1);
+                }}
+              >
                 Zurück
               </Button>
             ) : (
               <span />
             )}
             {step < STEPS.length - 1 ? (
-              <Button onClick={() => setStep(step + 1)}>
+              <Button onClick={continueToNextStep}>
                 Weiter
                 <ArrowRight aria-hidden />
               </Button>
             ) : (
-              <Button disabled={!contactValid} onClick={() => setDone(true)}>
+              <Button onClick={continueToNextStep}>
                 Absenden
                 <ArrowRight aria-hidden />
               </Button>

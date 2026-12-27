@@ -31,3 +31,4 @@ export const examinations: {
 
 export const slotTimes = ["08:30", "09:15", "10:00", "11:30", "14:00"];
 export const weekdays = [1, 2, 3, 4, 5];
+export const languages = ["Deutsch", "English", "Türkçe", "Русский", "العربية"] as const;
