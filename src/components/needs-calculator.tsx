@@ -208,7 +208,11 @@ export function NeedsCalculator() {
           betriebsspezifische Betreuung kommt hinzu.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Button variant="outline" onClick={() => setDone(false)}>
+          <Button
+            variant="default"
+            className="cursor-pointer hover:border-primary hover:border-bs-accent-foreground"
+            onClick={() => setDone(false)}
+          >
             <ArrowLeft aria-hidden />
             Angaben ändern
           </Button>
@@ -577,12 +581,14 @@ export function NeedsCalculator() {
           <div className="flex items-center justify-between border-t pt-6">
             {step > 0 ? (
               <Button
-                variant="ghost"
+                variant="default"
+                className="cursor-pointer hover:border-primary hover:border-bs-accent-foreground"
                 onClick={() => {
                   setErrors({});
                   setStep(step - 1);
                 }}
               >
+                <ArrowLeft aria-hidden className="mr-2" />
                 Zurück
               </Button>
             ) : (
