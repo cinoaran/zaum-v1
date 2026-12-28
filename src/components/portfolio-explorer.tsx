@@ -2,18 +2,8 @@
 
 import {useEffect, useState} from "react";
 import portfolio from "@/lib/portfolio/portfolio.json";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/components/ui/tabs";
+import {Card, CardContent, CardHeader, CardTitle} from "@/components/ui/card";
+import {Tabs, TabsContent, TabsList, TabsTrigger} from "@/components/ui/tabs";
 
 export function PortfolioExplorer() {
   const [activeTopic, setActiveTopic] = useState("arbeitsmedizin");
@@ -48,7 +38,7 @@ export function PortfolioExplorer() {
           <TabsTrigger
             key={topic.id}
             value={topic.id}
-            className="h-10 flex-none rounded-full border border-border bg-background px-4 text-foreground/80 data-active:border-primary data-active:bg-primary data-active:text-primary-foreground"
+            className="h-10 flex-none rounded-full border border-border bg-background px-4 text-foreground/80 data-active:border-primary data-active:bg-primary data-active:text-primary-foreground cursor-pointer hover:border-primary hover:border-bs-accent-foreground"
           >
             {topic.title}
           </TabsTrigger>

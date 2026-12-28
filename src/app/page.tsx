@@ -127,7 +127,7 @@ export default function Home() {
                 <Link href="/needs-assessment" className={buttonPrimary}>
                   Betreuungsbedarf berechnen
                 </Link>
-                <Link href="/bookings?type=sammel" className={buttonSecondary}>
+                <Link href="/bookings?type=gruppe" className={buttonSecondary}>
                   Online Gruppentermin wählen
                 </Link>
               </CardFooter>

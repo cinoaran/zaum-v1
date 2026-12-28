@@ -3,6 +3,7 @@ import Link from "next/link";
 import {Roboto, Roboto_Slab} from "next/font/google";
 import "./globals.css";
 import {cn} from "@/lib/utils";
+import {ALLOW_INDEXING} from "../lib/site-config";
 import {MobileNav} from "@/components/mobile-nav";
 import {RouteBreadcrumbs} from "@/components/route-breadcrumbs";
 
@@ -19,7 +20,8 @@ const robotoSlab = Roboto_Slab({
 });
 
 const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.zaum-berlin.de";
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  "process.env.NEXT_PUBLIC_SITE_URL_PROTOTYPE";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -35,14 +37,19 @@ export const metadata: Metadata = {
     locale: "de_DE",
     type: "website",
   },
-  robots: {index: true, follow: true},
+  // TODO(Go-Live): NEXT_PUBLIC_ALLOW_INDEXING auf "true" setzen, sobald die
+  // Seite öffentlich indexiert werden soll (finale Domain, Inhalte freigegeben).
+  // Gleichzeitig NEXT_PUBLIC_SITE_URL auf die echte Domain setzen und neu
+  // deployen. Danach in der Google Search Console prüfen, ob noindex entfernt ist.
+  robots: ALLOW_INDEXING
+    ? {index: true, follow: true}
+    : {index: false, follow: false},
 };
 
 const navItems = [
   {href: "/", label: "Startseite"},
   {href: "/portfolio", label: "Leistungen"},
   {href: "/needs-assessment", label: "Betreuungsbedarf"},
-  {href: "/bookings", label: "Termine online"},
 ];
 
 export default function RootLayout({children}: LayoutProps<"/">) {
@@ -76,9 +83,8 @@ export default function RootLayout({children}: LayoutProps<"/">) {
             </nav>
             <MobileNav items={navItems} />
           </div>
+          <RouteBreadcrumbs />
         </header>
-
-        <RouteBreadcrumbs />
 
         <main className="flex-1">{children}</main>
 

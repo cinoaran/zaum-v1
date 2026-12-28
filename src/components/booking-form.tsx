@@ -1,15 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import {useEffect, useState} from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock, Stethoscope } from "lucide-react";
-import { format, parseISO, startOfDay } from "date-fns";
-import { de } from "date-fns/locale";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Slider } from "@/components/ui/slider";
-import { cn } from "@/lib/utils";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Clock,
+  Stethoscope,
+} from "lucide-react";
+import {format, parseISO, startOfDay} from "date-fns";
+import {de} from "date-fns/locale";
+import {Button, buttonVariants} from "@/components/ui/button";
+import {Input} from "@/components/ui/input";
+import {Label} from "@/components/ui/label";
+import {Slider} from "@/components/ui/slider";
+import {cn} from "@/lib/utils";
 import {
   languages,
   examinations,
@@ -27,7 +34,7 @@ import {
   type BookingPayer,
 } from "@/lib/schemas/booking-form";
 
-const MIN_PARTICIPANTS = 2;
+const MIN_PARTICIPANTS = 5;
 const MAX_PARTICIPANTS = 50;
 const STEPS = ["Untersuchung", "Wunschtermin", "Ihre Angaben"] as const;
 
@@ -45,7 +52,7 @@ export function BookingForm({
   const [mode, setMode] = useState<BookingMode>(initialMode);
   const [examId, setExamId] = useState(examinations[0].id);
   const [locationId, setLocationId] = useState(
-    initialMode === "sammel" ? "betrieb" : "praxis",
+    initialMode === "einzel" ? "praxis" : "betrieb",
   );
   const [dateValue, setDateValue] = useState("");
   const [slot, setSlot] = useState<string>();
@@ -74,10 +81,9 @@ export function BookingForm({
   const scheduleSchema = createBookingScheduleSchema(today);
   const dateValid = createBookingDaySchema(today).safeParse(dateValue).success;
   const date = dateValid ? parseISO(dateValue) : undefined;
-  const dateLabel =
-    date ? format(date, "dd.MM.yyyy", { locale: de }) : "";
+  const dateLabel = date ? format(date, "dd.MM.yyyy", {locale: de}) : "";
 
-  const summary = `${mode === "einzel" ? "Einzeltermin" : `Sammelbuchung (${participants} Personen)`} · ${exam.label} · ${location.label} · ${dateLabel} um ${slot ?? ""}`;
+  const summary = `${mode === "einzel" ? "Einzeltermin" : `Gruppentermin (${participants} Personen)`} · ${exam.label} · ${location.label} · ${dateLabel} um ${slot ?? ""}`;
   const footer = `ab ${exam.price} € · ca. ${exam.minutes} Min.`;
 
   const availableLocations =
@@ -92,7 +98,7 @@ export function BookingForm({
           key.startsWith(`${errorKey}.`),
       );
       if (relatedKeys.length === 0) return current;
-      const next = { ...current };
+      const next = {...current};
       for (const errorKey of relatedKeys) delete next[errorKey];
       return next;
     });
@@ -108,11 +114,7 @@ export function BookingForm({
   function fieldError(key: string) {
     if (!errors[key]) return null;
     return (
-      <p
-        id={`error-${key}`}
-        role="alert"
-        className="text-sm text-destructive"
-      >
+      <p id={`error-${key}`} role="alert" className="text-sm text-destructive">
         {errors[key]}
       </p>
     );
@@ -128,8 +130,8 @@ export function BookingForm({
             participants,
           })
         : step === 1
-          ? scheduleSchema.safeParse({ dateValue, slot: slot ?? "" })
-          : bookingDetailsSchema.safeParse({ ...form, mode, payer });
+          ? scheduleSchema.safeParse({dateValue, slot: slot ?? ""})
+          : bookingDetailsSchema.safeParse({...form, mode, payer});
 
     if (!result.success) {
       const nextErrors: Record<string, string> = {};
@@ -162,17 +164,20 @@ export function BookingForm({
 
   function clampParticipants(value: number) {
     if (!Number.isFinite(value)) return MIN_PARTICIPANTS;
-    return Math.min(MAX_PARTICIPANTS, Math.max(MIN_PARTICIPANTS, Math.round(value)));
+    return Math.min(
+      MAX_PARTICIPANTS,
+      Math.max(MIN_PARTICIPANTS, Math.round(value)),
+    );
   }
 
   function setField(key: keyof BookingContactFields, value: string) {
-    setForm((p) => ({ ...p, [key]: value }));
+    setForm((p) => ({...p, [key]: value}));
     clearError(key);
   }
 
   if (done) {
     const rows: [string, string][] = [
-      ["Terminart", mode === "einzel" ? "Einzeltermin" : "Sammelbuchung"],
+      ["Terminart", mode === "einzel" ? "Einzeltermin" : "Gruppentermin"],
       ["Untersuchung", `${exam.label} (${footer})`],
       ["Durchführungsort", location.label],
       ["Wunschtermin", `${dateLabel}, ${slot} Uhr`],
@@ -181,7 +186,7 @@ export function BookingForm({
       ["E-Mail", form.email],
       ["Telefon", form.phone],
       ["Sprache", form.language],
-      ...(mode === "sammel"
+      ...(mode === "einzel"
         ? ([
             ["Unternehmen", form.company],
             ["Ansprechpartner", form.contactPerson],
@@ -190,7 +195,9 @@ export function BookingForm({
         : []),
       [
         "Kostenübernahme",
-        payer === "selbst" ? "Selbstzahler vor Ort" : "Arbeitgeber auf Rechnung",
+        payer === "selbst"
+          ? "Selbstzahler vor Ort"
+          : "Arbeitgeber auf Rechnung",
       ],
     ];
     return (
@@ -207,7 +214,10 @@ export function BookingForm({
         </p>
         <dl className="mt-5 divide-y text-sm">
           {rows.map(([label, value]) => (
-            <div key={label} className="grid gap-1 py-2 sm:grid-cols-[12rem_1fr]">
+            <div
+              key={label}
+              className="grid gap-1 py-2 sm:grid-cols-[12rem_1fr]"
+            >
               <dt className="text-muted-foreground">{label}</dt>
               <dd className="font-medium text-dark">{value}</dd>
             </div>
@@ -218,7 +228,7 @@ export function BookingForm({
             <ArrowLeft aria-hidden />
             Angaben ändern
           </Button>
-          <Link href="/" className={buttonVariants({ variant: "ghost" })}>
+          <Link href="/" className={buttonVariants({variant: "ghost"})}>
             Zur Startseite
           </Link>
         </div>
@@ -241,7 +251,7 @@ export function BookingForm({
           {(
             [
               ["einzel", "Einzeltermin"],
-              ["sammel", "Sammelbuchung"],
+              ["gruppe", "Gruppentermin"],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -251,7 +261,7 @@ export function BookingForm({
               aria-checked={mode === id}
               onClick={() => changeMode(id)}
               className={cn(
-                "rounded-full px-4 py-1.5 text-xs font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                "rounded-full px-4 py-1.5 text-xs font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/5 cursor-pointer hover:border-primary hover:border-bs-accent-foreground",
                 mode === id
                   ? "bg-dark text-dark-foreground"
                   : "bg-muted text-muted-foreground hover:bg-muted/70",
@@ -276,7 +286,9 @@ export function BookingForm({
               <span
                 className={cn(
                   "mt-2 block text-xs",
-                  i === step ? "font-medium text-dark" : "text-muted-foreground",
+                  i === step
+                    ? "font-medium text-dark"
+                    : "text-muted-foreground",
                 )}
               >
                 {label}
@@ -331,7 +343,10 @@ export function BookingForm({
                           on ? "border-primary bg-secondary" : "hover:bg-muted",
                         )}
                       >
-                        <Stethoscope className="size-4 text-primary" aria-hidden />
+                        <Stethoscope
+                          className="size-4 text-primary"
+                          aria-hidden
+                        />
                         <span className="mt-3 block text-sm font-semibold text-dark">
                           {l.label}
                         </span>
@@ -344,9 +359,11 @@ export function BookingForm({
                 </div>
                 {fieldError("locationId")}
               </fieldset>
-              {mode === "sammel" && (
+              {mode === "gruppe" && (
                 <div className="grid gap-2">
-                  <Label htmlFor="participants">3. Anzahl Personen</Label>
+                  <Label htmlFor="participants">
+                    3. Anzahl min {MIN_PARTICIPANTS} Personen.
+                  </Label>
                   <div className="flex items-center gap-4">
                     <Slider
                       aria-label="Anzahl Personen"
@@ -359,7 +376,9 @@ export function BookingForm({
                         errors.participants ? "error-participants" : undefined
                       }
                       onValueChange={(v) => {
-                        setParticipants(clampParticipants(Array.isArray(v) ? v[0] : v))
+                        setParticipants(
+                          clampParticipants(Array.isArray(v) ? v[0] : v),
+                        );
                         clearError("participants");
                       }}
                       className="flex-1"
@@ -373,10 +392,12 @@ export function BookingForm({
                       value={participants}
                       {...validationAttributes("participants")}
                       onChange={(e) => {
-                        setParticipants(clampParticipants(e.target.valueAsNumber))
+                        setParticipants(
+                          clampParticipants(e.target.valueAsNumber),
+                        );
                         clearError("participants");
                       }}
-                      className="w-24 text-right tabular-nums"
+                      className="w-fit font-extrabold text-center pl-7 tabular-nums"
                     />
                   </div>
                   {fieldError("participants")}
@@ -389,7 +410,7 @@ export function BookingForm({
             <div className="grid gap-6 md:grid-cols-2">
               <div className="grid content-start gap-2">
                 <Label htmlFor="date">
-                  {mode === "sammel" ? "4." : "3."} Wunschtag
+                  {mode === "gruppe" ? "4." : "3."} Wunschtag
                 </Label>
                 <Input
                   id="date"
@@ -425,9 +446,7 @@ export function BookingForm({
                     role="radiogroup"
                     aria-label="Verfügbare Uhrzeiten"
                     aria-invalid={Boolean(errors.slot)}
-                    aria-describedby={
-                      errors.slot ? "error-slot" : undefined
-                    }
+                    aria-describedby={errors.slot ? "error-slot" : undefined}
                     className="grid grid-cols-2 gap-2"
                   >
                     {slotTimes.map((time) => {
@@ -549,7 +568,7 @@ export function BookingForm({
                   </select>
                   {fieldError("language")}
                 </div>
-                {mode === "sammel" && (
+                {mode === "gruppe" && (
                   <>
                     <div className="grid gap-1.5">
                       <Input
@@ -638,29 +657,39 @@ export function BookingForm({
           <div className="flex items-center justify-between">
             {step > 0 ? (
               <Button
-                variant="ghost"
+                variant="default"
+                className="cursor-pointer hover:border-primary hover:border-bs-accent-foreground"
                 onClick={() => {
                   setErrors({});
                   setStep(step - 1);
                 }}
               >
-                Zurück
+                <ArrowLeft aria-hidden /> Zurück
               </Button>
             ) : (
               <span />
             )}
             {step === 0 && (
-              <Button onClick={continueToNextStep}>
+              <Button
+                onClick={continueToNextStep}
+                className="cursor-pointer hover:border-primary hover:border-bs-accent-foreground"
+              >
                 Weiter <ArrowRight aria-hidden />
               </Button>
             )}
             {step === 1 && (
-              <Button onClick={continueToNextStep}>
+              <Button
+                onClick={continueToNextStep}
+                className="cursor-pointer hover:border-primary hover:border-bs-accent-foreground"
+              >
                 Weiter <ArrowRight aria-hidden />
               </Button>
             )}
             {step === 2 && (
-              <Button onClick={continueToNextStep}>
+              <Button
+                onClick={continueToNextStep}
+                className="cursor-pointer hover:border-primary hover:border-bs-accent-foreground"
+              >
                 Terminanfrage senden <ArrowRight aria-hidden />
               </Button>
             )}

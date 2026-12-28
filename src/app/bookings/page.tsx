@@ -24,7 +24,7 @@ async function BookingFormWithMode({
   searchParams: SearchParams;
 }) {
   const {type} = await searchParams;
-  const initialMode = type === "sammel" ? "sammel" : "einzel";
+  const initialMode = type === "gruppe" ? "gruppe" : "einzel";
   return <BookingForm key={initialMode} initialMode={initialMode} />;
 }
 
@@ -62,7 +62,10 @@ function BookingFormSkeleton() {
             <div className="mb-1 h-4 w-36 rounded bg-muted" />
             <div className="grid gap-3 sm:grid-cols-3">
               {[0, 1, 2].map((location) => (
-                <div key={location} className="grid gap-3 rounded-xl border-2 p-4">
+                <div
+                  key={location}
+                  className="grid gap-3 rounded-xl border-2 p-4"
+                >
                   <div className="size-4 rounded bg-muted" />
                   <div className="grid gap-2">
                     <div className="h-4 w-24 rounded bg-muted" />
@@ -107,9 +110,7 @@ export default function BookingsPage({
       </section>
       <section className="py-section">
         <div className="mx-auto w-full max-w-page px-6">
-          <Suspense
-            fallback={<BookingFormSkeleton />}
-          >
+          <Suspense fallback={<BookingFormSkeleton />}>
             <BookingFormWithMode searchParams={searchParams} />
           </Suspense>
         </div>

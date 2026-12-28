@@ -1,5 +1,5 @@
-import { format, getDay, parseISO, startOfDay, subYears } from "date-fns";
-import { z } from "zod";
+import {format, getDay, parseISO, startOfDay, subYears} from "date-fns";
+import {z} from "zod";
 import {
   examinations,
   languages,
@@ -8,7 +8,7 @@ import {
   weekdays,
 } from "../booking-data";
 
-export const bookingModeSchema = z.enum(["einzel", "sammel"]);
+export const bookingModeSchema = z.enum(["einzel", "gruppe"]);
 export const bookingPayerSchema = z.enum(["selbst", "arbeitgeber"]);
 
 export type BookingMode = z.infer<typeof bookingModeSchema>;
@@ -28,7 +28,7 @@ export const bookingSelectionSchema = z
     locationId: z.string(),
     participants: z.number().int(),
   })
-  .superRefine(({ mode, locationId, participants }, context) => {
+  .superRefine(({mode, locationId, participants}, context) => {
     const availableLocations =
       mode === "einzel" ? ["praxis"] : Object.keys(locations);
     if (!availableLocations.includes(locationId)) {
@@ -39,10 +39,7 @@ export const bookingSelectionSchema = z
       });
     }
 
-    if (
-      mode === "sammel" &&
-      (participants < 2 || participants > 50)
-    ) {
+    if (mode === "gruppe" && (participants < 2 || participants > 50)) {
       context.addIssue({
         code: "custom",
         path: ["participants"],
@@ -53,10 +50,7 @@ export const bookingSelectionSchema = z
 
 function parseBookingDate(value: string) {
   const date = parseISO(value);
-  if (
-    Number.isNaN(date.getTime()) ||
-    format(date, "yyyy-MM-dd") !== value
-  ) {
+  if (Number.isNaN(date.getTime()) || format(date, "yyyy-MM-dd") !== value) {
     return undefined;
   }
   return date;
@@ -66,21 +60,17 @@ export function createBookingDaySchema(today?: Date) {
   return z
     .string()
     .min(1, "Bitte wählen Sie einen Wunschtag aus.")
-    .refine(
-      (value) => {
-        const date = parseBookingDate(value);
-        return (
-          !!date &&
-          (!today || date >= today) &&
-          weekdays.includes(getDay(date))
-        );
-      },
-      "Bitte wählen Sie einen zukünftigen Werktag (Mo–Fr).",
-    );
+    .refine((value) => {
+      const date = parseBookingDate(value);
+      return (
+        !!date && (!today || date >= today) && weekdays.includes(getDay(date))
+      );
+    }, "Bitte wählen Sie einen zukünftigen Werktag (Mo–Fr).");
 }
 
 export function isSlotTaken(date: Date, slot: string) {
-  const seed = date.getDate() + Number(slot.slice(0, 2)) + Number(slot.slice(3));
+  const seed =
+    date.getDate() + Number(slot.slice(0, 2)) + Number(slot.slice(3));
   return seed % 4 === 0;
 }
 
@@ -96,13 +86,14 @@ export function createBookingScheduleSchema(today?: Date) {
           "Bitte wählen Sie eine verfügbare Uhrzeit aus.",
         ),
     })
-    .superRefine(({ dateValue, slot }, context) => {
+    .superRefine(({dateValue, slot}, context) => {
       const date = parseBookingDate(dateValue);
       if (date && slotTimes.includes(slot) && isSlotTaken(date, slot)) {
         context.addIssue({
           code: "custom",
           path: ["slot"],
-          message: "Diese Uhrzeit ist nicht verfügbar. Bitte wählen Sie eine andere.",
+          message:
+            "Diese Uhrzeit ist nicht verfügbar. Bitte wählen Sie eine andere.",
         });
       }
     });
@@ -121,13 +112,10 @@ const bookingContactFieldsSchema = z.object({
       (value) => !!parseBookingDate(value),
       "Bitte geben Sie ein gültiges Geburtsdatum ein.",
     )
-    .refine(
-      (value) => {
-        const birthDate = parseBookingDate(value);
-        return !birthDate || birthDate <= subYears(startOfDay(new Date()), 10);
-      },
-      "Das Geburtsdatum muss mindestens 10 Jahre zurückliegen.",
-    ),
+    .refine((value) => {
+      const birthDate = parseBookingDate(value);
+      return !birthDate || birthDate <= subYears(startOfDay(new Date()), 10);
+    }, "Das Geburtsdatum muss mindestens 10 Jahre zurückliegen."),
   email: requiredText("eine E-Mail-Adresse").pipe(
     z.email("Bitte geben Sie eine gültige E-Mail-Adresse ein."),
   ),
@@ -144,15 +132,15 @@ export const bookingDetailsSchema = bookingContactFieldsSchema
     mode: bookingModeSchema,
     payer: bookingPayerSchema,
   })
-  .superRefine(({ mode, company, contactPerson }, context) => {
-    if (mode === "sammel" && !company.trim()) {
+  .superRefine(({mode, company, contactPerson}, context) => {
+    if (mode === "gruppe" && !company.trim()) {
       context.addIssue({
         code: "custom",
         path: ["company"],
         message: "Bitte geben Sie ein Unternehmen an.",
       });
     }
-    if (mode === "sammel" && !contactPerson.trim()) {
+    if (mode === "gruppe" && !contactPerson.trim()) {
       context.addIssue({
         code: "custom",
         path: ["contactPerson"],
